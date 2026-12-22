@@ -53,11 +53,9 @@ SEARCH_DELAY = (15, 30)
 # How long to wait between paginated pages
 PAGE_DELAY = (5, 12)
 
-# Retry settings
 MAX_RETRIES = 3
 RETRY_DELAY = (10, 25)
 
-# Request timeout
 REQUEST_TIMEOUT = 20
 
 # Optional proxy (set PROXY_URL in .env or environment)

@@ -22,7 +22,6 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, Request, Response
 
-# ── Search URLs to load (same as your existing scraper) ──────────────────────
 
 SEARCH_URLS = [
     {
@@ -44,11 +43,9 @@ SEARCH_URLS = [
 # How long to wait after page load for XHR calls to complete (seconds)
 WAIT_AFTER_LOAD = 5
 
-# Output files
 OUTPUT_ALL        = Path("network_log.json")
 OUTPUT_CANDIDATES = Path("api_candidates.json")
 
-# ── Filters — what looks like a job-data API call ────────────────────────────
 
 IGNORE_PATTERNS = [
     r"\.js(\?|$)",
@@ -84,8 +81,6 @@ def is_ignorable(url: str) -> bool:
 def is_interesting(url: str) -> bool:
     return any(re.search(p, url, re.I) for p in INTERESTING_PATTERNS)
 
-
-# ── Main capture logic ────────────────────────────────────────────────────────
 
 def capture_search(page, search: dict, all_entries: list, candidate_entries: list):
     label = search["label"]
@@ -135,7 +130,6 @@ def capture_search(page, search: dict, all_entries: list, candidate_entries: lis
     print(f"  Page loaded. Waiting {WAIT_AFTER_LOAD}s for async calls...")
     time.sleep(WAIT_AFTER_LOAD)
 
-    # Scroll down to trigger any lazy-loaded content
     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     time.sleep(2)
 
@@ -178,7 +172,6 @@ def main():
 
         browser.close()
 
-    # ── Write output files ────────────────────────────────────────────────────
 
     OUTPUT_ALL.write_text(
         json.dumps(all_entries, ensure_ascii=False, indent=2),
@@ -192,7 +185,6 @@ def main():
     )
     print(f"API candidates        → {OUTPUT_CANDIDATES}  ({len(candidate_entries)} entries)")
 
-    # ── Print summary of candidates ───────────────────────────────────────────
     if candidate_entries:
         print("\n--- CANDIDATE SUMMARY ---")
         for e in candidate_entries:

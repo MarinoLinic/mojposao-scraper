@@ -46,10 +46,6 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, Response
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  CONFIG — edit this section for each new site
-# ══════════════════════════════════════════════════════════════════════════════
-
 # Leave as None to auto-derive from the first URL's hostname (e.g. "njuskalo_hr")
 SITE_NAME: str | None = None
 
@@ -60,35 +56,6 @@ SEARCH_URLS = [
         "label": "Apartments for sale / Zagreb",
         "url": "https://www.njuskalo.hr/nekretnine/zagreb-novogradnja-blato-4soban-stan-oglas-47225243"
     },
-    # {
-    #     "label": "Apartments for sale / Zagreb",
-    #     "url": "https://www.njuskalo.hr/prodaja-stanova?geo[locationIds]=1247,1248,1249,1250,1252,1253,1254,1255,1256,1257,1258,1259,1260,1261,1262,1263,1264,1251&price[max]=360000&livingArea[max]=100&adsWithImages=1&numberOfRooms[min]=four-rooms&numberOfRooms[max]=five-rooms&buildingInfo[lift]=1&sort=new",
-    # },
-    # {
-    #     "label": "Njuskalo.hr",
-    #     "url": "https://www.njuskalo.hr/",
-    # },
-    # {
-    #     "label": "Cars for sale",
-    #     "url": "https://www.njuskalo.hr/auti?geo[locationIds]=1153&adsWithImages=1&condition[used]=1&sort=cheap",
-    # },
-    # {
-    #     "label": "Renting apartments",
-    #     "url": "https://www.njuskalo.hr/iznajmljivanje-stanova?geo[locationIds]=1153,1170&sort=old",
-    # },
-    # {
-    #     "label": "Marketplace",
-    #     "url": "https://www.njuskalo.hr/marketplace",
-    # },
-    # {
-    #     "label": "Blago",
-    #     "url": "https://www.njuskalo.hr/blago",
-    # },
-    # --- Examples for other sites (uncomment / edit as needed) ---
-    # {
-    #     "label": "Cars under 10k",
-    #     "url": "https://www.njuskalo.hr/automobili?price_max=10000",
-    # },
 ]
 
 # Optional: paste a valid session cookie string here if the site requires login.
@@ -108,13 +75,8 @@ HEADLESS = False
 # Save full rendered HTML for each URL? (post-JS, after scroll — good for BeautifulSoup analysis)
 SAVE_HTML = True
 
-# Output files
 OUTPUT_DIR = Path(".")   # change to e.g. Path("output") if you prefer
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  FILTER RULES — controls what gets kept / flagged
-# ══════════════════════════════════════════════════════════════════════════════
 
 # URL patterns to ignore completely (static assets, trackers, etc.)
 NOISE_PATTERNS = [
@@ -160,10 +122,6 @@ SIGNAL_PATTERNS = [
 # POSTs only get captured if they also match a SIGNAL_PATTERN or return JSON.
 ALWAYS_CAPTURE_METHODS = {"PUT", "PATCH", "DELETE"}
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  HELPERS
-# ══════════════════════════════════════════════════════════════════════════════
 
 def is_noise(url: str) -> bool:
     return any(re.search(p, url, re.I) for p in NOISE_PATTERNS)
@@ -254,10 +212,6 @@ def summarise_json_shape(body) -> dict:
                 "(first item keys)": list(body[0].keys())[:10] if body and isinstance(body[0], dict) else "?"}
     return {}
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  EMBEDDED STATE EXTRACTOR
-# ══════════════════════════════════════════════════════════════════════════════
 
 # These are the global JS variables that frameworks use to embed server-side
 # state into HTML. We try them all in order.
@@ -364,7 +318,6 @@ def extract_filter_schema(state: dict) -> dict:
                     result["listings_sample"] = obj[listings_key][:2]
                 break
 
-        # Pagination
         for count_key in ("listingsCount", "totalCount", "total", "count"):
             if count_key in keys and not result["pagination"].get("total"):
                 result["pagination"]["total"] = obj[count_key]
@@ -380,10 +333,6 @@ def extract_filter_schema(state: dict) -> dict:
 
     return result
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  CAPTURE LOGIC
-# ══════════════════════════════════════════════════════════════════════════════
 
 def capture_page(page, search: dict, all_entries: list, candidate_entries: list, site_name: str = "site") -> dict:
     """Capture network calls and HTML for one URL. Returns extracted page state (may be empty dict)."""
@@ -404,7 +353,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
         if is_noise(req_url):
             return
 
-        # --- Try to read body ---
         body = None
         body_raw = None
         try:
@@ -428,7 +376,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
 
         is_json = body is not None
 
-        # --- Decide if interesting ---
         interesting = (
             method in ALWAYS_CAPTURE_METHODS
             or has_signal(req_url)
@@ -439,7 +386,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
 
         query_params = parse_query_params(req_url)
 
-        # --- Try to read request POST body ---
         req_body = None
         try:
             post_data = response.request.post_data
@@ -468,7 +414,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
         all_entries.append(entry)
         candidate_entries.append(entry)
 
-        # Console feedback
         repeat_tag = " [REPEAT]" if entry["repeated"] else ""
         tags_str   = " | ".join(entry["tags"])
         print(f"  [{status}] {method:6s} [{tags_str}]{repeat_tag}")
@@ -481,7 +426,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
 
     page.on("response", on_response)
 
-    # Navigate
     try:
         page.goto(url, wait_until="networkidle", timeout=40_000)
     except Exception as e:
@@ -499,7 +443,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
 
     page.remove_listener("response", on_response)
 
-    # ── Save full rendered HTML + extract embedded state ─────────────────────
     page_state = {}
     if SAVE_HTML:
         safe_label = re.sub(r"[^\w\-]", "_", label).strip("_").lower()
@@ -513,7 +456,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
         if raw_state:
             schema = extract_filter_schema(raw_state)
             page_state = {"label": label, "url": url, "raw": raw_state, "schema": schema}
-            # Save state as clean JSON alongside HTML
             state_path = OUTPUT_DIR / f"{site_name}_{safe_label}_state.json"
             state_path.write_text(
                 json.dumps(raw_state, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -528,10 +470,6 @@ def capture_page(page, search: dict, all_entries: list, candidate_entries: list,
     return page_state
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  REPORT GENERATOR
-# ══════════════════════════════════════════════════════════════════════════════
-
 def build_report(candidate_entries: list, site_name: str = "site", page_states: list | None = None) -> str:
     lines = []
     W = 70
@@ -544,7 +482,6 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
     lines.append("NETWORK ANALYSIS REPORT")
     lines.append(f"Site: {site_name}   |   {len(candidate_entries)} captured calls")
 
-    # ── Embedded state (most valuable — show first) ───────────────────────────
     if page_states:
         h1("EMBEDDED PAGE STATE (server-rendered data in HTML)")
         for ps in page_states:
@@ -552,18 +489,15 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
             h2(ps["label"].upper())
             li(f"URL: {ps['url']}")
 
-            # State variable names found
             state_vars = list(ps["raw"].keys())
             li(f"State objects found: {', '.join(state_vars)}")
 
-            # Pagination
             if schema["pagination"]:
                 pg = schema["pagination"]
                 total   = pg.get("total", "?")
                 pages   = pg.get("pages", "?")
                 li(f"Pagination: {total} total listings across {pages} pages")
 
-            # Listings sample
             if schema["listings_sample"]:
                 sample = schema["listings_sample"][0]
                 li(f"Listing fields available: {list(sample.keys())}")
@@ -571,16 +505,13 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
                 for k, v in sample.items():
                     lines.append(f"      {k:<30} {repr(v)[:60]}")
 
-            # Filter fields
             if schema["fields"]:
                 li("Filter fields (current values from this page load):")
                 for k, v in schema["fields"].items():
                     lines.append(f"      {k:<30} {repr(v)[:60]}")
 
-            # Full URL parameter list
             if schema["url_params"]:
                 li(f"All valid URL parameters ({len(schema['url_params'])} total):")
-                # Group into rows of 4 for readability
                 params = schema["url_params"]
                 for i in range(0, len(params), 4):
                     chunk = params[i:i+4]
@@ -594,7 +525,6 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
         lines.append("         directly from the HTML — no API calls needed.")
 
 
-    # ── Group by tag ──────────────────────────────────────────────────────────
     by_tag: dict[str, list] = defaultdict(list)
     for e in candidate_entries:
         for tag in e["tags"]:
@@ -631,7 +561,6 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
                 seen.add(host)
                 li(host)
 
-    # ── All query parameters ever seen ───────────────────────────────────────
     h1("ALL QUERY PARAMETERS OBSERVED (site calls only)")
     all_params: dict[str, set] = defaultdict(set)
     param_origins: dict[str, list] = defaultdict(list)
@@ -655,7 +584,6 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
     else:
         lines.append("  (none observed)")
 
-    # ── GraphQL queries ───────────────────────────────────────────────────────
     graphql = [e for e in candidate_entries if "graphql" in e["tags"]]
     if graphql:
         h1("GRAPHQL OPERATIONS")
@@ -667,7 +595,6 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
                 kv("operation:", op)
                 kv("query (truncated):", qstr)
 
-    # ── Repeated calls (pagination / infinite scroll) ─────────────────────────
     repeated = [e for e in candidate_entries if e.get("repeated")]
     if repeated:
         h1("REPEATED CALLS (pagination / infinite scroll)")
@@ -678,14 +605,12 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
                 seen.add(url)
                 li(url)
 
-    # ── Auth / token patterns ─────────────────────────────────────────────────
     auth_calls = [e for e in candidate_entries if "auth" in e["tags"]]
     if auth_calls:
         h1("AUTH / TOKEN CALLS")
         for e in auth_calls:
             li(f"{e['method']} {e['url'][:100]}")
 
-    # ── Recommended next steps ────────────────────────────────────────────────
     h1("RECOMMENDATIONS")
     all_urls = [e["url"] for e in candidate_entries]
 
@@ -742,16 +667,11 @@ def build_report(candidate_entries: list, site_name: str = "site", page_states: 
     return "\n".join(lines)
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-#  MAIN
-# ══════════════════════════════════════════════════════════════════════════════
-
 def main():
     all_entries       = []
     candidate_entries = []
     all_page_states   = []
 
-    # Auto-derive site name from hostname if not set in config
     site_name = SITE_NAME
     if not site_name:
         hostname  = urllib.parse.urlparse(SEARCH_URLS[0]["url"]).hostname or "site"
@@ -778,7 +698,6 @@ def main():
             ),
         )
 
-        # Inject session cookie if provided
         if SESSION_COOKIE:
             domain = urllib.parse.urlparse(SEARCH_URLS[0]["url"]).hostname
             for part in SESSION_COOKIE.split(";"):
@@ -812,7 +731,6 @@ def main():
 
         browser.close()
 
-    # ── Write outputs ──────────────────────────────────────────────────────────
     out_all   = OUTPUT_DIR / f"{site_name}_network_log.json"
     out_cands = OUTPUT_DIR / f"{site_name}_api_candidates.json"
     out_rep   = OUTPUT_DIR / f"{site_name}_api_report.txt"

@@ -47,12 +47,10 @@ def main():
         )
         page = context.new_page()
 
-        # Warm up
         print("Warming up on homepage...")
         page.goto("https://mojposao.hr", wait_until="domcontentloaded", timeout=15_000)
         time.sleep(2)
 
-        # Load search page
         print(f"\nLoading search page...")
         print(f"URL: {SEARCH_URL}")
         page.goto(SEARCH_URL, wait_until="networkidle", timeout=30_000)
@@ -60,21 +58,17 @@ def main():
         print("Page loaded. Waiting for async content...")
         time.sleep(5)
         
-        # Scroll to trigger lazy loading
         print("Scrolling down to trigger lazy loading...")
         page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
         time.sleep(3)
 
-        # Get the full HTML
         print("Capturing full HTML...")
         html = page.content()
 
-        # Save it
         OUTPUT_FILE.write_text(html, encoding="utf-8")
         print(f"\nSaved to: {OUTPUT_FILE}")
         print(f"File size: {len(html):,} bytes")
 
-        # Count some indicators
         if "job-card" in html:
             count = html.count("job-card")
             print(f"✓ Found {count} job-card references")
